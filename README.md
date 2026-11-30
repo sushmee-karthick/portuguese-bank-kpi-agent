@@ -5,7 +5,7 @@ ask an AI agent questions about the data, e.g. *"Which bank has the strongest CE
 
 Built with **n8n**, **Google Gemini** and **Google Sheets**, without writing code.
 
-> 📹 Demo video: 
+> 📹 Demo video: https://lnkd.in/p/eradcFVa
 
 ---
 
