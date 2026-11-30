@@ -58,7 +58,7 @@ flowchart LR
 
 Plus `bank` and `period`.
 
-![Google Sheet output](screenshots/sheet.png)
+![Google Sheet output](screenshots/Sheet.png)
 
 ## The agent
 
