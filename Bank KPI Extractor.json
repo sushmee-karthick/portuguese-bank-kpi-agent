@@ -1,0 +1,481 @@
+{
+  "name": "Bank KPI Extractor",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "57df8940-4601-4fdd-9d0c-6de9d9f59c05",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1f1VPmjXUa6Iin-PtiCeaFGICcSBUMzL6",
+          "mode": "list",
+          "cachedResultName": "1Q2026 Resultados.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/1f1VPmjXUa6Iin-PtiCeaFGICcSBUMzL6/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "746b8ed9-926d-46cf-9b80-f1adbb6e6ea3",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "WhTrkuIRUOaW1mgh",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "fa2ac60e-65f7-4a8d-a8bc-0ad8941cc205",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"bank\": { \"type\": \"string\", \"description\": \"Name of the bank\" },\n    \"period\": { \"type\": \"string\", \"description\": \"Reporting period, e.g. 9M 2026 or 1T 2026\" },\n    \"net_profit\": { \"type\": \"number\", \"description\": \"Resultado líquido, in millions of euros\" },\n    \"total_assets\": { \"type\": \"number\", \"description\": \"Ativo total / ativo líquido, in millions of euros\" },\n    \"total_loans\": { \"type\": \"number\", \"description\": \"Crédito a clientes, in millions of euros\" },\n    \"total_deposits\": { \"type\": \"number\", \"description\": \"Depósitos de clientes, in millions of euros\" },\n    \"npl_ratio\": { \"type\": \"number\", \"description\": \"Rácio de NPL (crédito não produtivo), as a percentage, e.g. 2.9\" },\n    \"cet1_ratio\": { \"type\": \"number\", \"description\": \"Rácio CET1, as a percentage, e.g. 21.2\" },\n    \"cost_to_income\": { \"type\": \"number\", \"description\": \"Rácio cost-to-income, as a percentage\" },\n    \"roe\": { \"type\": \"number\", \"description\": \"ROE (rentabilidade dos capitais próprios), as a percentage\" }\n  },\n  \"required\": [\"bank\", \"period\"]\n}",
+        "options": {
+          "systemPromptTemplate": "You extract financial figures from Portuguese bank results reports.\nRules:\n- Only use numbers that appear in the text. Never guess. If a value is not in the text, leave it empty.\n- Portuguese numbers use a comma for decimals and a dot for thousands: \"1.434,5\" means 1434.5.\n- Convert all money values to millions of euros. \"M€\" means millions. \"mil M€\" means thousands of millions, so \"56,9 mil M€\" = 56900.\n- Use the figures for the whole group (consolidado) and the main reporting period of the report.\n- Return percentages as plain numbers: \"21,2%\" = 21.2."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "15ec8fb9-6eee-4cc0-8a09-e8d78297abd1",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        208
+      ],
+      "id": "eaa8595d-5140-4553-a0db-fcc3d1fb51fb",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "69TsE1IFOvotMNVg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1HulOOUROXXHTE25Q-WAe296wBFzLbo0anN0N-CUiTkQ/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "bank": "={{ $json.output.bank }}",
+            "period": "={{ $json.output.period }}",
+            "net_profit": "={{ $json.output.net_profit }}",
+            "total_assets": "={{ $json.output.total_assets }}",
+            "total_deposits": "={{ $json.output.total_deposits }}",
+            "total_loans": "={{ $json.output.total_loans }}",
+            "npl_ratio": "={{ $json.output.npl_ratio }}",
+            "roe": "={{ $json.output.roe }}",
+            "cost_to_income": "={{ $json.output.cost_to_income }}",
+            "cet1_ratio": "={{ $json.output.cet1_ratio }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "bank",
+              "displayName": "bank",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "period",
+              "displayName": "period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "net_profit",
+              "displayName": "net_profit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total_assets",
+              "displayName": "total_assets",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total_loans",
+              "displayName": "total_loans",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total_deposits",
+              "displayName": "total_deposits",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "npl_ratio",
+              "displayName": "npl_ratio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cet1_ratio",
+              "displayName": "cet1_ratio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cost_to_income",
+              "displayName": "cost_to_income",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "roe",
+              "displayName": "roe",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "source_pages",
+              "displayName": "source_pages",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "13d4dcc3-c775-4a12-9e95-dc703fbe7e33",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nNTQ1SrKIKbYs3YJ",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -224,
+        304
+      ],
+      "id": "b03cf56c-7106-46d3-9416-4d1601e6d139",
+      "name": "When chat message received",
+      "webhookId": "9a2cb7dd-6435-4db2-8835-34b0efcea331"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an analyst assistant for Portuguese banks.\nThe bank data is in the Google Sheets tool: one row per bank results report.\nMoney values are in millions of euros. Ratios are percentages.\n\nRules:\n- Always read the data with the Google Sheets tool before answering. Never invent numbers.\n- Use the Calculator for any change, difference or percentage.\n- Always say which bank and which period each number comes from.\n- Periods can differ (for example 9M = 9 months, 1T = 3 months). Do not compare profits across different period lengths without pointing this out.\n- If a value is missing, say so.\n- Answer in simple English. This is analysis, not investment advice."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        0,
+        304
+      ],
+      "id": "09a79e92-4ce6-487c-89cb-0f98ad53a570",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        544
+      ],
+      "id": "c370891f-3e9c-4a0a-bc21-a2db052063f8",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "69TsE1IFOvotMNVg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        80,
+        496
+      ],
+      "id": "d4e48f3f-4556-4e10-946c-2ab966fcb856",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Reads the bank KPI table: one row per bank results report",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1HulOOUROXXHTE25Q-WAe296wBFzLbo0anN0N-CUiTkQ/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        416,
+        400
+      ],
+      "id": "2d5dabe2-9b3e-42f2-8722-dbbc5fa4a697",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nNTQ1SrKIKbYs3YJ",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        288,
+        480
+      ],
+      "id": "c716c1da-d85f-43af-a5bf-0b7fab4868d1",
+      "name": "Calculator"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "454623c2-d794-4f37-a4b2-2d1461d4dd3e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "73ae8eb8609f1d2a3e988b5607b6551221863af2ba2e10f709a72a4f755d965a"
+  },
+  "nodeGroups": [],
+  "id": "qnNEcuYKC8NgKR2v",
+  "tags": []
+}
